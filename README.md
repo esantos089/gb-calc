@@ -13,3 +13,13 @@ Depois, acesse http://localhost:8000.
 - `index.html`: página, cálculo e visual
 - `maps/`: fundos e `chao.json`, com o contorno do terreno
 - `mobiles/`: imagens dos mobiles
+- `middleware.js`: pede senha antes de servir qualquer arquivo
+
+## Senhas
+
+Ficam na Vercel, em Settings, Environment Variables, e nunca neste repositório:
+
+- `SENHAS`: lista separada por vírgula
+- `SEGREDO`: texto longo e aleatório que assina o cookie
+
+Depois de mudar uma delas, faça um novo deploy.

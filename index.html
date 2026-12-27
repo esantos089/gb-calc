@@ -260,6 +260,12 @@ const rampa=()=>{const x=st.px*100,y=GY-st.py+CH,a=chao(x-20,y),b=chao(x+20,y);r
 const viewB=()=>{const V=parts()*100,b=GY+80*st.ext;return{V,b,t:b-V/AR*HR}};
 function pan(dx,dy){const{V,b,t}=viewB(),w=st.mw,h=w*mapa().r,x=w>V?lim(st.mx+dx,V-w,0):(V-w)/2,y=h>b-t?lim(st.my+dy,b-h,t):t,a=x-st.mx,c=y-st.my;st.mx=x;st.my=y;st.px+=a/100;st.tx+=a/100;st.py-=c;st.ty-=c}
 const gruda=(k,force)=>{const y=chao(st[k+'x']*100,GY-st[k+'y']+CH);if(y!==null&&(force||Math.abs(GY-st[k+'y']-(y-CH))<60))st[k+'y']=GY-y+CH};
+// Chão em que cabe um mobile: topo de um trecho sólido com pelo menos 36 px livres acima. Devolve o mais perto da altura pedida.
+const piso=(x,y)=>{const q=col(x);if(!q)return null;const[l,e]=q;let r=null;for(let i=0;i<l.length;i+=2){const t=st.my+l[i]*e,teto=i?st.my+l[i-1]*e:-1e9;if(t-teto<36)continue;if(r===null||Math.abs(t-y)<Math.abs(r-y))r=t}return r};
+// Põe o personagem no chão mantendo o X. Se não houver chão nesse X (buraco), anda até o mais próximo.
+function assenta(k){const m=mapa();if(!m||!m.c)return;const x=st[k+'x']*100,y=GY-st[k+'y']+CH;for(let q=0;q<900;q+=6)for(const s of q?[1,-1]:[1]){const X=x+s*q;if(X<st.mx+10||X>st.mx+st.mw-10)continue;const r=piso(X,y);if(r!==null){st[k+'x']=X/100;st[k+'y']=GY-r+CH;return}}}
+// Sobe ou desce a câmera só o necessário para os dois aparecerem
+function enquadra(){const{b,t}=viewB(),a=GY-Math.max(st.py,st.ty)-45,c=GY-Math.min(st.py,st.ty)+45*st.ext;let d=0;if(c>b-30)d=b-30-c;if(a+d<t+20)d=t+20-a;if(d)pan(0,d)}
 function abreMapa(){const m=mapa();if(!m)return;st.ext=1;if(!m.tela)st.mw=(m.w||1800)*FE;if(m.tela){st.mw=own()*100;st.mx=0;st.my=viewB().t;pan(0,0);return}
  const h=st.mw*m.r,{V,b,t}=viewB();if(m.c){const X=f=>f*st.mw;st.mx=-(X(.15)-55);st.my=(b-t)*.68+t-h*.585;st.px=.55;st.tx=(X(.5)+st.mx)/100;st.py=st.ty=0;pan(0,0);gruda('p',1);gruda('t',1)}else{st.mx=(V-st.mw)/2;st.my=t-(h-b+t)/2;pan(0,0)}}
 // Troca só o fundo: os personagens ficam no mesmo ponto da tela. Cada mapa lembra a própria câmera e escala.
@@ -267,7 +273,7 @@ function trocaFundo(k){const a=mapa();if(a)a.cam={mw:st.mw,mx:st.mx,my:st.my};st
  const{V,b,t}=viewB(),junto=(c,lo,hi)=>{const p=st['p'+c],q=st['t'+c],mi=Math.min(p,q),ma=Math.max(p,q),d=mi<lo?lo-mi:ma>hi?hi-ma:0;st['p'+c]+=d;st['t'+c]+=d};
  junto('x',.2,parts()-.2);junto('y',-48*st.ext,GY-t-45);if(!m)return;
  st.mw=m.tela?own()*100:m.cam?m.cam.mw:(m.w||1800)*FE;const h=st.mw*m.r;if(m.cam){st.mx=m.cam.mx;st.my=m.cam.my}else{st.mx=m.c?-162:(V-st.mw)/2;st.my=m.tela?t:0;if(m.c){let y=null;for(let q=0;q<700&&y===null;q+=16)y=chao(st.px*100+q)??chao(st.px*100-q);st.my=GY-st.py+CH-(y===null?h*.585:y)}else if(!m.tela)st.my=(t+b-h)/2}
- st.mx=st.mw>V?lim(st.mx,V-st.mw,0):(V-st.mw)/2;st.my=h>b-t?lim(st.my,b-h,t):t}
+ st.mx=st.mw>V?lim(st.mx,V-st.mw,0):(V-st.mw)/2;st.my=h>b-t?lim(st.my,b-h,t):t;if(m.c){assenta('p');assenta('t');enquadra()}}
 const RN=['0','1/4','1/2','3/4','1 tela','1 1/4','1 1/2','1 3/4','2 telas'],marks=()=>{const rg=RG(),u=(rg==='m'?own():8)/4,o=[];if(rg!=='n')for(const g of rg==='m'?[1]:[1,-1])for(let i=1;i<=8;i++){const x=(rg==='m'?0:st.px)+g*u*i;if(x>=.2&&x<=parts()-.2)o.push([x,i])}return o};
 function sync(){if(mapa()){pan(0,0);const a=st.mx/100+.1,b=(st.mx+st.mw)/100-.1,h=st.mw*mapa().r;for(const k of['p','t']){st[k+'x']=lim(st[k+'x'],a,b);st[k+'y']=lim(st[k+'y'],GY-st.my-h,GY-st.my)}const q=st.tx-st.px;st.side=q<0?'L':'R';st.d=Math.min(16,Math.abs(q));st.far=Math.abs(q)>16.05;st.h=st.ty-st.py;return}
 const m=parts()-.2;st.px=lim(st.px,.2,m);st.tx=lim(st.tx,.2,m);const hi=GY-topY()-45;st.py=lim(st.py,-48*st.ext,hi);st.ty=lim(st.ty,-48*st.ext,hi);let q=st.tx-st.px;st.side=q<0?'L':'R';st.d=Math.min(16,Math.abs(q));st.far=Math.abs(q)>16.05;st.h=st.ty-st.py}
@@ -384,7 +390,7 @@ const mv=e=>{const p=ponto(e);return[p.x/100,GY-p.y]};
 el.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
 el.onpointerdown=e=>{const p=mv(e);on=[st[x]-p[0],st[y]-p[1]];el.setPointerCapture(e.pointerId);e.preventDefault();el.focus({preventScroll:true})};
 el.onpointermove=e=>{if(!on)return;const p=mv(e);st[x]=p[0]+on[0];if(id==='tg'&&!mapa()){const m=marks().find(m=>Math.abs(m[0]-st.tx)<.1*st.ext);if(m)st.tx=m[0]}let h=Math.round(p[1]+on[1]);const o=st[y==='py'?'ty':'py'];st[y]=!mapa()&&Math.abs(h-o)<8?o:h;if(mapa())gruda(x[0]);draw()};
-el.onpointerup=el.onpointercancel=()=>{on=null};
+el.onpointerup=el.onpointercancel=()=>{if(on&&mapa()?.c&&solido(st[x]*100,GY-st[y])){assenta(x[0]);draw()}on=null};
 el.onkeydown=e=>{const q={ArrowLeft:[-.1,0],ArrowRight:[.1,0],ArrowUp:[0,10],ArrowDown:[0,-10]}[e.key];if(q){e.preventDefault();st[x]+=q[0];st[y]+=q[1];draw()}}}
 $('ot').onclick=e=>{const g=e.target.closest('[data-s]');if(g){st.s=+g.dataset.s;ck=0;draw()}};
 if(still)$('pl').hidden=true;$('pl').onclick=()=>{play=!play;$('pl').textContent=play?'Pausar tiro':'Mover tiro';$('pl').setAttribute('aria-pressed',!play)};

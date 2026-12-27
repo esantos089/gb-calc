@@ -271,15 +271,23 @@ const piso=(x,y)=>{const q=col(x);if(!q)return null;const[l,e]=q;let r=null;for(
 function assenta(k){const m=mapa();if(!m||!m.c)return;const x=st[k+'x']*100,y=GY-st[k+'y']+CH;for(let q=0;q<900;q+=6)for(const s of q?[1,-1]:[1]){const X=x+s*q;if(X<st.mx+10||X>st.mx+st.mw-10)continue;const r=piso(X,y);if(r!==null){st[k+'x']=X/100;st[k+'y']=GY-r+CH;return}}}
 // Sobe ou desce a câmera só o necessário para os dois aparecerem
 function enquadra(){const{b,t}=viewB(),a=GY-Math.max(st.py,st.ty)-45,c=GY-Math.min(st.py,st.ty)+45*st.ext;let d=0;if(c>b-30)d=b-30-c;if(a+d<t+20)d=t+20-a;if(d)pan(0,d)}
+// Centraliza na área jogável: câmera no meio do terreno e, na altura, no nível principal do chão. Os personagens mantêm o X da tela e vão para esse chão.
+function centra(){const m=mapa(),e=st.mw/m.w,{V}=viewB(),xs=[],tops=i=>{const l=m.c[i],o=[];for(let k=0;k<l.length;k+=2)if(k===0||(l[k]-l[k-1])*e>=36)o.push(l[k]);return o};
+for(let i=0;i<m.c.length;i++)if(tops(i).length)xs.push(i);if(!xs.length)return;const a=xs[0]*8*e,b=xs[xs.length-1]*8*e;st.mx=st.mw>V?lim(V/2-(a+b)/2,V-st.mw,0):(V-st.mw)/2;st.my=0;
+const i0=Math.max(0,Math.round(-st.mx/e/8)),i1=Math.min(m.c.length-1,Math.round((V-st.mx)/e/8)),ys=[];for(let i=i0;i<=i1;i++){const o=tops(i);if(o.length)ys.push(o[0]*e)}ys.sort((p,q)=>p-q);const Y=ys.length?ys[ys.length>>1]:st.mw/2;
+for(const k of['p','t']){st[k+'y']=GY-Y+CH;assenta(k)}nivel()}
 // Traz os dois personagens para a vista: zoom de 100% (ou o necessário para caberem) e câmera no trecho em que eles estão
 function foco(){const m=mapa();st.ext=1;if(!m){draw();return}if(!m.tela){if(m.c)for(const k of['p','t']){const x=lim(st[k+'x']*100,st.mx+10,st.mx+st.mw-10),y=GY-st[k+'y']+CH;st[k+'x']=x/100;const r=piso(x,y);if(r===null||Math.abs(r-y)>60||solido(x,y-CH))assenta(k)}
-const g=Math.abs(st.tx-st.px)*100,L=own()*100;if(g>L*.9)st.ext=Math.min(zMax(),g/.9/L);const V=parts()*100,mg=V*.05,a=Math.min(st.px,st.tx)*100,c=Math.max(st.px,st.tx)*100;let d=0;if(c>V-mg)d=V-mg-c;if(a+d<mg)d=mg-a;if(d)pan(d,0);pan(0,10+Math.min(st.py,st.ty));enquadra()}draw()}
+const g=Math.abs(st.tx-st.px)*100,L=own()*100;if(g>L*.9)st.ext=Math.min(zMax(),g/.9/L);const V=parts()*100,mg=V*.05,a=Math.min(st.px,st.tx)*100,c=Math.max(st.px,st.tx)*100;let d=0;if(c>V-mg)d=V-mg-c;if(a+d<mg)d=mg-a;if(d)pan(d,0);nivel()}draw()}
+// Altura da câmera: o meio dos dois personagens a 64% da área livre, como no jogo
+function nivel(){const{b,t}=viewB();pan(0,t+(b-t)*.64-(GY-(st.py+st.ty)/2));enquadra()}
 function abreMapa(){const m=mapa();if(!m)return;st.ext=1;if(!m.tela)st.mw=(m.w||1800)*FE;if(m.tela){st.mw=own()*100;st.mx=0;st.my=viewB().t;pan(0,0);return}
- const h=st.mw*m.r,{V,b,t}=viewB();if(m.c){const X=f=>f*st.mw;st.mx=-(X(.15)-55);st.my=(b-t)*.68+t-h*.585;st.px=.55;st.tx=(X(.5)+st.mx)/100;st.py=st.ty=0;pan(0,0);gruda('p',1);gruda('t',1)}else{st.mx=(V-st.mw)/2;st.my=t-(h-b+t)/2;pan(0,0)}}
+ const h=st.mw*m.r,{V,b,t}=viewB();if(m.c){const V=parts();st.px=V*.12;st.tx=V*.72;centra()}else{st.mx=(V-st.mw)/2;st.my=t-(h-b+t)/2;pan(0,0)}}
 // Troca só o fundo: os personagens ficam no mesmo ponto da tela. Cada mapa lembra a própria câmera e escala.
 function trocaFundo(k){const a=mapa();if(a)a.cam={mw:st.mw,mx:st.mx,my:st.my};st.map=k;const m=mapa();if(m&&m.tela)st.ext=1;
  const{V,b,t}=viewB(),junto=(c,lo,hi)=>{const p=st['p'+c],q=st['t'+c],mi=Math.min(p,q),ma=Math.max(p,q),d=mi<lo?lo-mi:ma>hi?hi-ma:0;st['p'+c]+=d;st['t'+c]+=d};
  junto('x',.2,parts()-.2);junto('y',-48*st.ext,GY-t-45);if(!m)return;
+ if(m.c){st.mw=m.cam?m.cam.mw:(m.w||1800)*FE;centra();return}
  st.mw=m.tela?own()*100:m.cam?m.cam.mw:(m.w||1800)*FE;const h=st.mw*m.r;if(m.cam){st.mx=m.cam.mx;st.my=m.cam.my}else{st.mx=m.c?-162:(V-st.mw)/2;st.my=m.tela?t:0;if(m.c){let y=null;for(let q=0;q<700&&y===null;q+=16)y=chao(st.px*100+q)??chao(st.px*100-q);st.my=GY-st.py+CH-(y===null?h*.585:y)}else if(!m.tela)st.my=(t+b-h)/2}
  st.mx=st.mw>V?lim(st.mx,V-st.mw,0):(V-st.mw)/2;st.my=h>b-t?lim(st.my,b-h,t):t;if(m.c){assenta('p');assenta('t');enquadra()}}
 const RN=['0','1/4','1/2','3/4','1 tela','1 1/4','1 1/2','1 3/4','2 telas'],marks=()=>{const rg=RG(),u=(rg==='m'?own():8)/4,o=[];if(rg!=='n')for(const g of rg==='m'?[1]:[1,-1])for(let i=1;i<=8;i++){const x=(rg==='m'?0:st.px)+g*u*i;if(x>=.2&&x<=parts()-.2)o.push([x,i])}return o};

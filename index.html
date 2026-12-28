@@ -287,7 +287,7 @@ function bkEst(){const D=rel(st.side,st.dir),d=st.far?16:st.d,A=bkA(d,st.w,D),F=
  return{A,F,q:mg<3?1:2,c:'',t:`${mg<3?'!':'✓'} Vire de costas e use ${A}° com ${n(F,2)} de força${bkOk(F)?'':' (estimada)'}.${mg<3?` Está a ${n(mg,0)}° de cair em você.`:''}`}}
 // tiro jogável: ângulo inteiro e força no passo escolhido, com o menor erro de queda (px) e de fila (graus). Se não der, usa um passo mais fino.
 function snap(side,s,d,w,dir,h,step){const f=fis(side,s,d),r=f&&exato(side,s,d,w,dir,h);if(!r)return null;const meu=MEU(s);if(BK(s))return bkTiro(r,d,h,f);if(TU()&&!meu)return snapT(f,r,s,d,w,dir,h,step);const tri=TR()&&!meu,NN=TU()||meu?0:NA()||(JU()&&s?JUNTA-1:0),k=f.k,x=d*100;
- let best=null,bc=1e9;const R=meu?0:tri?14:3,a0=Math.round(r[0]);for(const q of step?[step,.1,.05,.02].filter(v=>v<=step):[.01]){let b=null,m=1e9;const L=tri?Math.max(q*1.01,.13):Math.max(q*1.01,.3),n1=Math.floor((r[1]+L)/q+1e-6);
+ let best=null,bc=1e9;const R=meu?0:tri?14:NN||s>1?3:5,a0=Math.round(r[0]);for(const q of step?[step,.1,.05,.02].filter(v=>v<=step):[.01]){let b=null,m=1e9;const L=tri?Math.max(q*1.01,.13):Math.max(q*1.01,.3),n1=Math.floor((r[1]+L)/q+1e-6);
   for(let n=Math.max(1,Math.ceil((r[1]-L)/q-1e-6));n<=n1;n++){const p=n*q;if(p>4.001)break;for(let A=Math.max(5,a0-R);A<=Math.min(90,a0+R);A++){const V=voo(f,A,p,w,dir,h);if(!V||(NN&&V[1]*f.ps<NN+1))continue;const e1=Math.abs(V[0]-x);if(e1>40)continue;const T=V[1],de=V[2],e=tri?OM*T-FILA(side,s,A)-A-de:0,cu=(e1/9)**2+(e/(tri?6:14))**2+(tri?0:((A-a0)/5)**2);if(cu<m){m=cu;b=[A,p,T,de,e,e1,k,f.W]}}}
   if(b&&m<bc){bc=m;best=b}if(b&&b[5]<=(meu?9:tri?12:16)&&Math.abs(b[4])<=(tri?q>.06?9:14:22))return b}
  return best&&best[5]<=22&&Math.abs(best[4])<=60?best:null}
